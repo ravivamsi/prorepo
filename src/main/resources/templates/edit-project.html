@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Project - Project Report Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            color: #495057;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .release-date-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .btn-add-date {
+            background: #28a745;
+            border-color: #28a745;
+        }
+        .btn-remove-date {
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>
+                        <i class="fas fa-edit text-primary"></i>
+                        Edit Project
+                    </h1>
+                    <div>
+                        <a href="/projects" class="btn btn-secondary">
+                            <i class="fas fa-list"></i> Back to Projects
+                        </a>
+                    </div>
+                </div>
+                
+                <form th:action="@{/projects/{id}/edit(id=${project.id})}" th:object="${project}" method="post" novalidate>
+                    <!-- Project Information Section -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-project-diagram"></i> Project Information
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="projectName" class="form-label">Project Name *</label>
+                                <input type="text" class="form-control" id="projectName" th:field="*{projectName}" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('projectName')}" th:errors="*{projectName}"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <label class="form-label">Release Dates *</label>
+                                <div id="releaseDatesContainer">
+                                    <div th:each="date, iterStat : ${project.releaseDates}" class="release-date-item">
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <input type="date" class="form-control" name="releaseDates" th:value="${date}" required>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="button" class="btn btn-sm btn-danger btn-remove-date" onclick="removeReleaseDate(this)">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-success btn-add-date" onclick="addReleaseDate()">
+                                    <i class="fas fa-plus"></i> Add Release Date
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Features and Tasks Section -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-tasks"></i> Features and Tasks
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="keyFeatures" class="form-label">Key Features Delivered</label>
+                                <textarea class="form-control" id="keyFeatures" th:field="*{keyFeatures}" rows="4" 
+                                          placeholder="Enter key features delivered (one per line)"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="supportTasks" class="form-label">Support Tasks</label>
+                                <textarea class="form-control" id="supportTasks" th:field="*{supportTasks}" rows="4" 
+                                          placeholder="Enter support tasks (one per line)"></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <label for="riskIssues" class="form-label">Risk / Issues</label>
+                                <textarea class="form-control" id="riskIssues" th:field="*{riskIssues}" rows="3" 
+                                          placeholder="Enter risk issues or 'NA' if none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Development Metrics Section -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-code"></i> Development Metrics
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label for="devStories" class="form-label">Dev Stories *</label>
+                                <input type="number" class="form-control" id="devStories" th:field="*{devStories}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('devStories')}" th:errors="*{devStories}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="bugs" class="form-label">Total Bugs *</label>
+                                <input type="number" class="form-control" id="bugs" th:field="*{bugs}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('bugs')}" th:errors="*{bugs}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bug Categories Section -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-bug"></i> Bug Categories
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label for="codeBug" class="form-label">Code Bugs *</label>
+                                <input type="number" class="form-control" id="codeBug" th:field="*{codeBug}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('codeBug')}" th:errors="*{codeBug}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="envConfigBug" class="form-label">Env. Config Bugs *</label>
+                                <input type="number" class="form-control" id="envConfigBug" th:field="*{envConfigBug}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('envConfigBug')}" th:errors="*{envConfigBug}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="bugDesign" class="form-label">Design Bugs *</label>
+                                <input type="number" class="form-control" id="bugDesign" th:field="*{bugDesign}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('bugDesign')}" th:errors="*{bugDesign}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="integrationBug" class="form-label">Integration Bugs *</label>
+                                <input type="number" class="form-control" id="integrationBug" th:field="*{integrationBug}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('integrationBug')}" th:errors="*{integrationBug}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Testing Metrics Section -->
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="fas fa-vial"></i> Testing Metrics
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label for="totalAutomatedScenarios" class="form-label">Total Automated Scenarios *</label>
+                                <input type="number" class="form-control" id="totalAutomatedScenarios" th:field="*{totalAutomatedScenarios}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('totalAutomatedScenarios')}" th:errors="*{totalAutomatedScenarios}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="totalManualScenarios" class="form-label">Total Manual Scenarios *</label>
+                                <input type="number" class="form-control" id="totalManualScenarios" th:field="*{totalManualScenarios}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('totalManualScenarios')}" th:errors="*{totalManualScenarios}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="newlyAddedScenarios" class="form-label">Newly Added Scenarios *</label>
+                                <input type="number" class="form-control" id="newlyAddedScenarios" th:field="*{newlyAddedScenarios}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('newlyAddedScenarios')}" th:errors="*{newlyAddedScenarios}"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-3">
+                                <label for="regressionTests" class="form-label">Regression Tests *</label>
+                                <input type="number" class="form-control" id="regressionTests" th:field="*{regressionTests}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('regressionTests')}" th:errors="*{regressionTests}"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="smokeTests" class="form-label">Smoke Tests *</label>
+                                <input type="number" class="form-control" id="smokeTests" th:field="*{smokeTests}" min="0" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('smokeTests')}" th:errors="*{smokeTests}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Update Project
+                        </button>
+                        <a href="/projects" class="btn btn-secondary btn-lg ms-3">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function addReleaseDate() {
+            const container = document.getElementById('releaseDatesContainer');
+            const newDateItem = document.createElement('div');
+            newDateItem.className = 'release-date-item';
+            newDateItem.innerHTML = `
+                <div class="row">
+                    <div class="col-md-4">
+                        <input type="date" class="form-control" name="releaseDates" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-sm btn-danger btn-remove-date" onclick="removeReleaseDate(this)">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(newDateItem);
+        }
+        
+        function removeReleaseDate(button) {
+            const container = document.getElementById('releaseDatesContainer');
+            if (container.children.length > 1) {
+                button.closest('.release-date-item').remove();
+            }
+        }
+        
+        // Form validation
+        (function() {
+            'use strict';
+            window.addEventListener('load', function() {
+                var forms = document.getElementsByClassName('needs-validation');
+                var validation = Array.prototype.filter.call(forms, function(form) {
+                    form.addEventListener('submit', function(event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+    </script>
+</body>
+</html>

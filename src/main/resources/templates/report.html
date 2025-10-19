@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Report - Project Report Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .project-section {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .project-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .project-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #495057;
+            margin-right: 20px;
+        }
+        .timeline {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .release-date {
+            background: #28a745;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .content-grid {
+            display: grid;
+            grid-template-columns: 3fr 3fr 1fr 1fr 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        @media (max-width: 1600px) {
+            .content-grid {
+                grid-template-columns: 2fr 2fr 1fr 1fr 1fr 1fr;
+            }
+        }
+        @media (max-width: 1400px) {
+            .content-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .info-block {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #1976d2;
+            min-width: 0;
+            word-wrap: break-word;
+        }
+        .info-block div {
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: normal;
+        }
+        .chart-container {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .chart-title {
+            color: #1976d2;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .chart-canvas {
+            max-height: 180px;
+            height: 150px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .stat-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #495057;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: #6c757d;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        .email-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .alert {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>
+                        <i class="fas fa-chart-bar text-primary"></i>
+                        Project Report
+                    </h1>
+                    <div>
+                        <a href="/projects" class="btn btn-secondary">
+                            <i class="fas fa-list"></i> Back to Projects
+                        </a>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Project
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Email Section -->
+                <div class="email-section">
+                    <h4><i class="fas fa-envelope"></i> Email Report</h4>
+                    <form th:action="@{/report/email}" method="post" class="row g-3">
+                        <div class="col-md-8">
+                            <input type="email" class="form-control" name="email" placeholder="Enter email address" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-paper-plane"></i> Send Report
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="fas fa-check-circle"></i> <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                </div>
+                
+                <!-- Projects Report -->
+                <div th:if="${projects != null and !projects.isEmpty()}">
+                    <div th:each="project, iterStat : ${projects}" th:id="'project-' + ${project.id}" class="project-section">
+                        <!-- Project Header -->
+                        <div class="project-header">
+                            <div class="project-name" th:text="${project.projectName}">Project Name</div>
+                            <div class="timeline" th:if="${project.releaseDates != null and !project.releaseDates.isEmpty()}">
+                                <span th:each="date : ${project.releaseDates}" 
+                                      class="release-date" 
+                                      th:text="${#temporals.format(date, 'MM/dd/yy')}">09/03/25</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Content Grid -->
+                        <div class="content-grid">
+                            <!-- Key Features -->
+                            <div class="info-block">
+                                <h5 class="chart-title">Key Features Delivered:</h5>
+                                <div th:if="${project.keyFeatures != null and !#strings.isEmpty(project.keyFeatures)}">
+                                    <div class="mb-0" th:utext="${#strings.replace(project.keyFeatures, '\n', '<br>')}">Features</div>
+                                </div>
+                                <div th:if="${project.keyFeatures == null or #strings.isEmpty(project.keyFeatures)}">
+                                    <p class="text-muted mb-0">No features specified</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Support Tasks & Risk Issues -->
+                            <div class="info-block">
+                                <h5 class="chart-title"> Support Tasks:</h5>
+                                <div th:if="${project.supportTasks != null and !#strings.isEmpty(project.supportTasks)}">
+                                    <div class="mb-3" th:utext="${#strings.replace(project.supportTasks, '\n', '<br>')}">Tasks</div>
+                                </div>
+                                <div th:if="${project.supportTasks == null or #strings.isEmpty(project.supportTasks)}">
+                                    <p class="text-muted mb-3">No support tasks specified</p>
+                                </div>
+                                
+                                <hr>
+                                <h5 class="chart-title">Risk / Issues:</h5>
+                                <p class="mb-0" th:text="${project.riskIssues != null and !#strings.isEmpty(project.riskIssues)} ? ${project.riskIssues} : 'NA'">NA</p>
+                            </div>
+                            
+                            <!-- Dev Stories & Bugs Chart -->
+                            <div class="chart-container">
+                                <h5 class="chart-title">Dev Stories & Bugs</h5>
+                                <canvas th:id="'devBugsChart-' + ${project.id}" class="chart-canvas"></canvas>
+                            </div>
+                            
+                            <!-- Bug Category Pie Chart -->
+                            <div class="chart-container">
+                                <h5 class="chart-title">Bug Category</h5>
+                                <canvas th:id="'bugCategoryChart-' + ${project.id}" class="chart-canvas"></canvas>
+                            </div>
+                            
+                            <!-- Test Scenarios -->
+                            <div class="info-block">
+                                <h5 class="chart-title">Test Scenarios</h5>
+                                <div class="stats-grid">
+                                    <div class="stat-item">
+                                        <div class="stat-value" th:text="${project.totalAutomatedScenarios}">0</div>
+                                        <div class="stat-label">Total Automated Test Scenarios</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-value" th:text="${project.totalManualScenarios}">0</div>
+                                        <div class="stat-label">Total Manual Test Scenarios</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-value text-success" th:text="'+' + ${project.newlyAddedScenarios}">+0</div>
+                                        <div class="stat-label">Newly added for current Release</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Regression & Smoke Tests Chart -->
+                            <div class="chart-container">
+                                <h5 class="chart-title">Regression & Smoke</h5>
+                                <canvas th:id="'regressionSmokeChart-' + ${project.id}" class="chart-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center" th:if="${projects == null or projects.isEmpty()}">
+                    <div class="py-5">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h3 class="text-muted">No Projects to Report</h3>
+                        <p class="text-muted">Add some projects first to generate a report.</p>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add New Project
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        document.addEventListener('DOMContentLoaded', function() {
+            const projects = /*[[${projects}]]*/ [];
+            
+            projects.forEach(function(project) {
+                // Dev Stories & Bugs Chart
+                const devBugsCtx = document.getElementById('devBugsChart-' + project.id);
+                if (devBugsCtx) {
+                    new Chart(devBugsCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Dev Stories', 'Bugs'],
+                            datasets: [{
+                                label: 'Count',
+                                data: [project.devStories, project.bugs],
+                                backgroundColor: ['#17a2b8', '#dc3545'],
+                                borderColor: ['#17a2b8', '#dc3545'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+                
+                // Bug Category Pie Chart
+                const bugCategoryCtx = document.getElementById('bugCategoryChart-' + project.id);
+                if (bugCategoryCtx) {
+                    const totalBugs = project.codeBug + project.envConfigBug + project.bugDesign + project.integrationBug;
+                    if (totalBugs > 0) {
+                        new Chart(bugCategoryCtx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['Code', 'Env. Config', 'Design', 'Integration'],
+                                datasets: [{
+                                    data: [
+                                        project.codeBug,
+                                        project.envConfigBug,
+                                        project.bugDesign,
+                                        project.integrationBug
+                                    ],
+                                    backgroundColor: [
+                                        '#ff6384',
+                                        '#36a2eb',
+                                        '#ffce56',
+                                        '#4bc0c0'
+                                    ],
+                                    borderWidth: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom'
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        bugCategoryCtx.parentElement.innerHTML = '<h5 class="chart-title">Bug Category</h5><p class="text-muted">No bugs reported</p>';
+                    }
+                }
+                
+                // Regression & Smoke Chart
+                const regressionSmokeCtx = document.getElementById('regressionSmokeChart-' + project.id);
+                if (regressionSmokeCtx) {
+                    new Chart(regressionSmokeCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Regression', 'Smoke'],
+                            datasets: [{
+                                label: 'Count',
+                                data: [project.regressionTests, project.smokeTests],
+                                backgroundColor: ['#fd7e14', '#17a2b8'],
+                                borderColor: ['#fd7e14', '#17a2b8'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        });
+        /*]]>*/
+    </script>
+</body>
+</html>
